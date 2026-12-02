@@ -146,6 +146,17 @@ Tests/run-all.sh ../chromaprint-reference -Xswiftc -DCHROMAPRINT_ACCELERATE
 
 Each run checks 55 PCM and 23 CLI snapshots independently on upstream and Swift, compares 35 additional CLI scenarios directly, and compiles a C caller against each shared library. CLI checks include overlap continuity, signed output, stdin, duration limits, multiple files, input names starting with a dash, and usable output after an interrupted FLAC transfer. On Apple platforms the two invocations exercise the portable Swift FFT and Accelerate, respectively. The [corpus notes](Tests/Snapshots/PROVENANCE.md) identify the audio and explain how to review a snapshot change.
 
+To stress-test fingerprint parity on your own audio collection, run the manual corpus test with Python 3 and `ffprobe` on `PATH`.
+
+```sh
+python3 Tests/Integration/fingerprint-parity.py /path/to/audio \
+  --c-fpcalc ../chromaprint-reference/src/cmd/fpcalc
+```
+
+The test scans subdirectories for audio streams and compares every raw fingerprint word over the full recording for all five algorithms. Pass `--algorithm 2` to test only the default AcoustID algorithm. The upstream executable defaults to `fpcalc` on `PATH`. The test builds the Swift executable in release mode unless you pass `--swift-fpcalc /path/to/swift/fpcalc`. Use the same FFmpeg build for both executables and `ffprobe`.
+
+The test continues after errors and exits `1` if it finds a mismatch, encounters an audio or scan error, or finds no audio to compare. Clips too short to produce a fingerprint count as errors. Usage and setup errors exit `2`.
+
 Verified on Apple Silicon macOS with Swift 6.4.4 and FFmpeg 9.0.2. Platform and decoder differences can be investigated with the same runner.
 
 ## Source and licensing

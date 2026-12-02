@@ -3,3 +3,4 @@
 __pycache__/
 *.profraw
 .DS_Store
+.vscode/

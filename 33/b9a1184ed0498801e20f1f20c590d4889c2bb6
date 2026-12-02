@@ -1,0 +1,23 @@
+.swiftlint.yml
+  s_a14db56c9ec0fd::t_59ce45ec78f859 1-18
+.github/workflows/ci.yml
+  s_a14db56c9ec0fd::t_59ce45ec78f859 11-26
+README.md
+  s_a14db56c9ec0fd::t_59ce45ec78f859 133-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "33b9a1184ed0498801e20f1f20c590d4889c2bb6",
+  "prompts": {},
+  "sessions": {
+    "s_a14db56c9ec0fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23895-028a-7cb3-b0cf-55318b38c795",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

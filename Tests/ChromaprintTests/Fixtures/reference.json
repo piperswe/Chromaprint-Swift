@@ -1,0 +1,212 @@
+[
+  {
+    "rate": 8000,
+    "channels": 1,
+    "algorithm": 0,
+    "encoded": "AAAAM1GiRImSTImSJDgu0IN21NKFEwdffIfo6AE_5OeR7xBD5UHs45eEHD9xQlQPT840XNkHqWOOfhf44ztUGnmEH2FzQXdI-DIug5GG_MfVNkeeQ2seeITmjcOjrbg_qNSMK1bAkMjEpGCkH78QyWOGhFtIBasAQQogIRwBQDiBkEDIICKAAIAggjhDzBAHgAEAGaQQUMQwAQ"
+  },
+  {
+    "rate": 8000,
+    "channels": 1,
+    "algorithm": 1,
+    "encoded": "AQAAM6GSJMmSJVEi_MWp4MWz477hHQ9_qCMsC-Hxq-hzHHaPakpxaiQqDzn2Q0h74YWrHv2JI9xhxtegPUU-H31qbFyNej3-40eP_0XspYHjQRyzKoj-EE4TXPiP7srx0ciVB7nCRviFHlPq5wCiBGMAAKCAYMAIZYIgwjEFCAAEAOAQAcBIQBAQAiBCAEDYEIKABQA"
+  },
+  {
+    "rate": 8000,
+    "channels": 1,
+    "algorithm": 2,
+    "encoded": "AgAABUmXKFISLVFw0RRaCpt79AdACAA"
+  },
+  {
+    "rate": 8000,
+    "channels": 1,
+    "algorithm": 3,
+    "encoded": "AwAALqEWJVSiJBHu0fDQhz80DdYRPsWPPjDeo9qKeyQqD3mgHEZ-4Q1c5eiJI9xhJr0GzSryH_2OjRlTVCeO_jhO9UWeBqojC5d4RHcIx8FV_OiufPiIfA9ytRF-oQcAgBAMGKGAIN4whSQgADgiFHUIOCAgEQQRCRA2hCBgAQ"
+  },
+  {
+    "rate": 8000,
+    "channels": 1,
+    "algorithm": 4,
+    "encoded": "BAAATGISJXqToCEXFJdOhIfVXPB55AwuKfjxHI5rhBNPHP0LZ9nRx_iMtwgtwXyDkm5w4kRlGz5eEo4e5IcJ_Qj5oBYJR1KUoz-uPcKf4-gnNLuIP3hzlEgf3Mi5TuiJPEd_iB-8a0KojTq66IHP46EDHyfeHGkOfQoR08ePH72OOw9yjsK544F5CcfVC70XNE-Uo17R5IKeAkGEMoApYJwkwCqDlJPAMSKAYogJwJAgRCBQgHECAiCIgAoIIBBQTBOBSBIAWkEIIAQBE0AQCgAAAQ"
+  },
+  {
+    "rate": 11025,
+    "channels": 1,
+    "algorithm": 0,
+    "encoded": "AAAAO0myKMkiJckSoXIZfJchRomI4z70w02boCckJgwuaVXwTJbRwz9KUhiXD592yA_C5A8m94h4_IHSpS6-bMEePEVN2CzRB2qPXJEljLSDyQkTRDsY7_jB55CqdCR-0CB3VNUjiFQbHNwlfAoH2y_0LMeP-uhz3DhcD_qR1_iR6zAAAswAREmAKCSAECeEEoQD7okDkhBoEJCAIIeAIIwAwBCRQhJGEA"
+  },
+  {
+    "rate": 11025,
+    "channels": 1,
+    "algorithm": 1,
+    "encoded": "AQAAO0nERInCKEkS-GER__ixuUY7hCdSaz5-_EdehsM7FzquBymP8niPyRuJRsd3IQ8vqEdIeKRR38GXhMfc45XQ03CuInkXhM0iPI9wHpPu4ySRc8JH6MvBw8fJFB8J__hC4-zg7-jR_rB1vBA-8EeOK8eD9DgAAxBDjDBEAABEJMQEU5AoIjgABAkBgCIEGWKBU4YAYoQhREALgGIMMDagww4"
+  },
+  {
+    "rate": 11025,
+    "channels": 1,
+    "algorithm": 2,
+    "encoded": "AgAAB8mSJEmyLEkkBemOK8cpBum4HEeTxXEAoRAQDg"
+  },
+  {
+    "rate": 11025,
+    "channels": 1,
+    "algorithm": 3,
+    "encoded": "AwAAN5qUZEkWLUnQI-yJ1JqPH_-RNwuH34UOM3qQozzeY_JGohGPX4gXXkiOEh5p1HfwJeEx93gl9DTSXCH0LggbJfgjnMek-zhJ5JzwEfpy8PCRkynykfCPLzTeweuOHu0PW8cL4UP247hyPEiPAyEIQwQAQIRIXjCFCBQmAIKEAEAZggyxwClDgCDCEAYtAIoxwNyADjs"
+  },
+  {
+    "rate": 11025,
+    "channels": 1,
+    "algorithm": 4,
+    "encoded": "BAAAV7EURUwSJQl-Fn0gOsSD6viOkrzg64f2o3qMB_7xBzp1PEfO4OPxIw_0I__RqMJ5vESPZidy6D0QVjW8CjeOK7gflD2uHOXhCo-RHvoqPMmWwzviJo8QWtCfI4-My0F_vGGINzPSFDqP4_gFU8ePn3jd4cF7-D5a9Mdf-EdP9OHhE4fPIyeR4z5-HL_wiRDx40M6Dj8upQBgMAVGAUEAQIAKwhAQVCAgoQAICUEMkUx4YBCICCijhANIACoYAYwICgQQ4BSAnCECSIIQAcohpQQgQggBwJAWkOOIBY4KAQ"
+  },
+  {
+    "rate": 16000,
+    "channels": 2,
+    "algorithm": 0,
+    "encoded": "AAAAO0kWJUkYUUpQqYGroX4EfgpzcCY0GnmOVPmhI8d_5OXwCzXOQ3sp44fvocchaL-EKLq2gHE0ZI34QfYuPDzC5BvKF7kmDcn94EOLJrqE_JA_5OiVw7JiXDpOIskWoWcOPsqT48mhiUPzHacu8ClzSNOKNhmsF68g5D6OPH3wAyUIoQAoiYBASCkIhCOYAQIAMEIIBgQ5TDBkGHJUCACEYAAgIAgkhlgDkAI"
+  },
+  {
+    "rate": 16000,
+    "channels": 2,
+    "algorithm": 1,
+    "encoded": "AQAAO4oyLaEShQgPIaakGN2US0ST67iCazvCHw4P7R-uIFzIbHiEShrqU8i3w4cdHz-hHz7hJS764xSmzyJUa0V-lMl24j9OJmjyY_KCY0K-GuLxvPgliJOoosuFuFGDfemCHj4z4kOy5zhFhHPmEK4kCtV0nDm-GWECzX3wI1-0odOPygAABDFEEMIQUcYYABRBBBNAABFUAEGEYUgIA4B2AAMHIHAEIeGcAAA"
+  },
+  {
+    "rate": 16000,
+    "channels": 2,
+    "algorithm": 2,
+    "encoded": "AgAAB1HCPFESBn4DKY-KeFuHH39QmQEACDSCAg"
+  },
+  {
+    "rate": 16000,
+    "channels": 2,
+    "algorithm": 3,
+    "encoded": "AwAAN1OSKEyULJHQ5Dqu5Lg2hIfDQ_uHKwgXMhu-CKWG-hTy7fBhHz-hHz7hJS764xSmRxahukd-lMl24j9OJmhyHZOHY0K-GuLxvPgliJOoossnxI2MfemCHj4z4kOy5zglIdxGh_AlaqgmnDnqzUhDaH_wHPnSodOPygBBDCKWIaKAMYAEgggmgAAihBNAECEYEsIAoBHAwAEIAEFIOCYAAA"
+  },
+  {
+    "rate": 16000,
+    "channels": 2,
+    "algorithm": 4,
+    "encoded": "BAAAV1omJpGyZPhkfMrx45h8JA-DKxci6Q-sDxWV9XiOK9HR-wizHKpZBZ-O8GEOa9Th6JPRLiFyEf3h79AvvLCPa9CTCYcuDukWJsXF4BsaaceX4UP46ZB_hNJxHsfRdDyqOAlmH6_QYt-DC15Z5NCPH-ZJlFJq_HHxGHLoRQh1JRuuwNeJ--hz4kceBpqVHHG-4BmaUB-e7LgSoueRcocmdR3-IxyzXHC54fqPMNzxFvrRWCfO44cn4ToAhgRTbBkEBIFGKQQFYUgCQ5QARACkGCbQEAApQQIAJI0hVBmAgDLAUcAAYMAIgohASCHBvFIICWQQEwQIIBghDDCDgKIA"
+  },
+  {
+    "rate": 44100,
+    "channels": 2,
+    "algorithm": 0,
+    "encoded": "AAAAO0keJlkiRcE7JD-WHVzCI9GTEF-hkSEaHy-u41SOpDmWfljCJDUi5R94Rcf7CMmPZcfCsEWSzDmepMZDiNvx4jpO5ULiG8s-MExyRMreYbmi4-EF_UEUjAnbIXagPClOQst49Cx-fBfUHBFvsEkuLMmOKLGiWHgO3RmyY8yHbGIO6TlOQst49MRvAICJwgYYI5EDyihAAFCAKGwMMxI5YIxDAgAliBKGACSRkYgwpSCABihDADIA"
+  },
+  {
+    "rate": 44100,
+    "channels": 2,
+    "algorithm": 1,
+    "encoded": "AQAAO8nyKIlCJTg-KB_WfHiUSYGPJ8elGn5yKC-Op-XgNXqQJzryB65PXMOhPMKTD3eiTAp8PMeVFH7yDMrxH08_-MqDfDnyB256XMOhRxiTD7_SwT_xE49SuMuh_MLx9HCuPHiWI9cHGzmV48QFhQmPX1bgcxR-XIYn5VCuAwCdYY4cSIBgAAhhEDKMGsAAMJoAYQFBgBBAiFGOUcSAEABJQoyQgAhAkGCGMUeAEEgbYwQ"
+  },
+  {
+    "rate": 44100,
+    "channels": 2,
+    "algorithm": 2,
+    "encoded": "AgAAB1qiJUlERcIRHHrx4gciEUEQ"
+  },
+  {
+    "rate": 44100,
+    "channels": 2,
+    "algorithm": 3,
+    "encoded": "AwAAN2GUR4wSfJkU-MQTXKqxPTn04nhaDl6jB3mi4w_S-sQ1HHqEMfnwR5kUGM9xJYWfPFCOH0_LwWv0IM-OPA9cH9dw6BHG5MOvdPBPPCe-FO7yQPlxPP3gXDme5bgONz2-44QeYUyOX1bgcxR-XCk87VAuC-K4IUA4AIQwChlGEQPAaAKEBQQIYQxyjCIGhABGEmGEBEQIgggzkDHEgBBIG2MA"
+  },
+  {
+    "rate": 44100,
+    "channels": 2,
+    "algorithm": 4,
+    "encoded": "BAAAV0m2SWGyJMJEHsE5vLiCHz5CMkIypXlUOONi4V_gIlc0XMoHHf6PHueUoOvhSHzwmcF5wT9yKniIrzgPHyEJTd6RJs1CJcQf-HiILyFyffCh68eJs0GVSEfDK7gLj7KO3BS-4qHw4Ty8Izw0pXNUpBkXC_8CF7mi4VIOXfB_9PgkVCnhSA8-kQnOC_6RU8FDfMV5-AjJQTXC6GEU4j8OM8SXELk--ND14_gVVAmPhlfwtACDFKIMCYMIAZwAI4AyhgiIjEKMIcAQNMQIioBxQDFGDFSIMSEMIsRgAoxAzhABkVGIMUQAQJwYQREwFgDFGA"
+  },
+  {
+    "rate": 48000,
+    "channels": 3,
+    "algorithm": 0,
+    "encoded": "AAAAO1WtZFmQhUun4Dze4GEOXQi5ZkkM8kUUJ0KS5gNJNsjCRUpjnDreHA8DjRbyZkkMUjsyLgmS6wMZhWGILE6kNMZzXD3OBBqfIWebGPSCRE8eIfKOJXSS5cie0Diu40ygcR7yJwbNIxGXI-swLWKSJUeUhziu40ygcR7yJwZNJOJyIesQJYuyJEti7DyOi8cpaJwX5I9B80jE5QBEjFCMKQSMEUgAA4VARABgkABSSAKcUkBIIQlwygApFAFQKQ"
+  },
+  {
+    "rate": 48000,
+    "channels": 3,
+    "algorithm": 1,
+    "encoded": "AQAAO4mSJGKoZIXKJBFHPPhTCUnzC0dqLRWqB4f144MmJom4DA_UPJWG-MePMI2UFH_QE82ZQ16So6ISccSTQv6F_MJzhOmWBv_RnEG_Q-ZRORFHPKkE-cgv_AiTLw1--DoOTeEXPNHxpBISH79wHmHypcEP_zg0heUyHE8lJMZz4UeYfGmCwz8ABwRAkjIjkAMCIQeoAAI5IBxCDBACCGEOOKQYYMoIRxhyACJFAFNKOAahUQwwJQA"
+  },
+  {
+    "rate": 48000,
+    "channels": 3,
+    "algorithm": 2,
+    "encoded": "AgAAB0mSREqSMImSEPqJwx1kHz9-AAUossIh"
+  },
+  {
+    "rate": 48000,
+    "channels": 3,
+    "algorithm": 3,
+    "encoded": "AwAAN1KyRZqWFO-RNlqK6sHhH_Kio6ISccQTqLklxL_wHGG6pcGPfgma75CJyom4DE8qQT7yC88RJpySBj-aHz3U8ESf6MSTSkh8_MJ5hMmXBj_849AUlstwPJWQGM-FH2HypQkO_zg0hROX4cJTCYnxXLiPMPmc4PAPRChTAjkgEGLACkEccAgxppQgRAAHIFIEMKWEYxAaxQBTwjEIjQKAKQE"
+  },
+  {
+    "rate": 48000,
+    "channels": 3,
+    "algorithm": 4,
+    "encoded": "BAAAV1KyLIukFdUVJM0RPjnMZTFsDx-FI2meHKGewz-e40Hz5Oh1JI2WvIh_oTmzwY2IbxSOZMqTIx55-MeT4w_6CM2XHEnT5Ih_oeGzwU1CfMdFhHpyJI2O5gvq5MIfPII_HXEcHUkdNLwEV1mMx8MjI36OpNGPfoF7PHnwzGh-o7oSqNF0_DKaZzFs45FxH4kvhM_hH8-Do3mioxqVHElTHfllNFwWwzYeGUfSXEeo5_CP58HRPDla60jc5Mgvo3mWDbbxUXgBIYRwEAgjBFIGBIkAAgQgCIRAAhmkCAAIEIAIFEIKg5QDgCDkBAGEOGQYMQA5ApwhQAmBlAHBAcSIk0AYIZAyIEiAGAHOAA"
+  },
+  {
+    "rate": 96000,
+    "channels": 1,
+    "algorithm": 0,
+    "encoded": "AAAAO0m0VdaCpMc65liiB0oepsETE8nIB_kHx0I3JTmSHiHvBPuDbXqQRxf2Z0jCDh_zYIkOJV2YBnlMJCMfwc5RHZ-SHOpRyk6wO9iW5EG-K9hPJGGHj3mwRIeSLkyDPCaSkY9g56hIvEkO9UEpO1juYNGiB_kV7CeSsDu6Mccy-lBSJUyDPEcy8hHsHBUXvMqh6cHlNFgcE4u2B0GsIAIpggUAxgChBLFEOCEIFsQAoQSxRDhBLCAMCGWMIEY4QSwhAA"
+  },
+  {
+    "rate": 96000,
+    "channels": 1,
+    "algorithm": 1,
+    "encoded": "AQAAO9pDScvQB3mQVDwa6QkVnDmeE-7wIQ8SNEq4VMElHT9qGz6DPkgexOLRSGPCJLh2_HA4_EPyIGiUcKmCSzp-1DZ8Bn2QPEGsC420LGmC6_jhcPiH5EHQKOFSBZd0_KidwifCB3qCWLfQSAvTBNdxFQ7xD8mDdEcnLlVwSfgBYZgCxCAAHVBKAaMUIQoAwYBSChjkiFIACAaUUsAgQZQCgkmgFA"
+  },
+  {
+    "rate": 96000,
+    "channels": 1,
+    "algorithm": 2,
+    "encoded": "AgAAB8kSKVGiKAl-HMeP-8IBIa2zQhgB"
+  },
+  {
+    "rate": 96000,
+    "channels": 1,
+    "algorithm": 3,
+    "encoded": "AwAAN02SbFGUKBmuHT_hDh_yIEGjhEsVXNLxo7bhM-iD5EEsXmikMWmCa8cPh8M_JA-CRgmXKrik40ftFD7RB8kTxLrQSMuSJriOHw6Hf0ge5GgkLh0uCT9qp2hO5IGeINYtNNLCNMF1XIWLfNCDdEcnLlVwSccDYhSADiilgFGGEAWAYEApBQxyRCkABBNAKeCQIEo5JgFCAA"
+  },
+  {
+    "rate": 96000,
+    "channels": 1,
+    "algorithm": 4,
+    "encoded": "BAAAV0nWyEmYBZFyZvjRHzX8HM0c5MS_CVqkhU5wXMrhDveHFw-mhIW-SCmuC8eoI_xhp0Z_1DtKCvnwC1p0TcGXB4cj5fhwf3jhB5OkCrpkXBeOiT9y-_CJH82P9MI_qBcsLdQU9AlOeDu-4h-O5sMoTSr0SQ_-4ML0F6l99ER9NM-M9LgTQf1haaGWBOGRC05lXD5-HE0XjHKSQt-DP7gQ6YdfH32PGs0zw3OQSwBAIVCAOGBAEMwwB4wSWkEFCATCGAMGYoYJJBwQCgmAmCCAAGGBQEwyIoCgQAEnGCDECCsQY9IKJChQCggAgAM"
+  },
+  {
+    "rate": 1001,
+    "channels": 1,
+    "algorithm": 0,
+    "encoded": "AAAAA4kUSUqSKIkEFA"
+  },
+  {
+    "rate": 1001,
+    "channels": 1,
+    "algorithm": 1,
+    "encoded": "AQAAA0mUaEkSRZGG4wDIAg"
+  },
+  {
+    "rate": 1001,
+    "channels": 1,
+    "algorithm": 2,
+    "encoded": "AgAAAA"
+  },
+  {
+    "rate": 1001,
+    "channels": 1,
+    "algorithm": 3,
+    "encoded": "AwAAAA"
+  },
+  {
+    "rate": 1001,
+    "channels": 1,
+    "algorithm": 4,
+    "encoded": "BAAADEmUaEkSRZEGAAAAHAcVAQ"
+  }
+]

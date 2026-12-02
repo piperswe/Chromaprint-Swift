@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    strategy:
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test Swift package
+        run: swift test -c release
+
+  upstream-parity:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install FFmpeg
+        run: brew install ffmpeg pkgconf
+      - name: Build Chromaprint 1.6.2
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/acoustid/chromaprint/releases/download/v1.6.2/chromaprint-1.6.2.tar.gz \
+            -o "$RUNNER_TEMP/chromaprint.tar.gz"
+          tar -xzf "$RUNNER_TEMP/chromaprint.tar.gz" -C "$RUNNER_TEMP"
+          cmake -S "$RUNNER_TEMP/chromaprint-1.6.2" -B "$RUNNER_TEMP/reference" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TOOLS=ON -DBUILD_TESTS=OFF \
+            -DBUILD_SHARED_LIBS=ON -DUSE_INTERNAL_AVRESAMPLE=ON -DFFT_LIB=vdsp
+          cmake --build "$RUNNER_TEMP/reference" --parallel
+      - name: Compare fingerprints and CLI with upstream
+        run: Tests/run-all.sh "$RUNNER_TEMP/reference"

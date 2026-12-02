@@ -39,4 +39,3 @@ The full license text is included in [COPYING.LESSER](COPYING.LESSER).
 
 Third-party fixture notices and sources are recorded in
 [Tests/Snapshots/PROVENANCE.md](Tests/Snapshots/PROVENANCE.md).
-

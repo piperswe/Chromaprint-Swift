@@ -1,0 +1,64 @@
+Native/Sources/ChromaprintC/include/chromaprint.h
+  s_6ca7fad3f39557::t_c138fa1cb0ba01 217-218,230-231,244-245
+Native/Package.swift
+  s_6ca7fad3f39557::t_3e9ba9a9f1de57 4-5,14
+  s_6ca7fad3f39557::t_1c4e4c9fa16192 1,6,15-19,33-34
+Package.swift
+  s_6ca7fad3f39557::t_1c4e4c9fa16192 1,4-6,10-15,17-23
+Tests/ChromaprintTests/SnapshotAndDecoderTests.swift
+  s_6ca7fad3f39557::t_0cc017bab98446 14-16
+Tests/ChromaprintTests/CodecAndStreamingTests.swift
+  s_6ca7fad3f39557::t_0cc017bab98446 5-12,65-67,75,82-83,85,98-99,102,105,109,118-140
+  s_6ca7fad3f39557::t_e4f18939085f66 141
+Tests/ChromaprintTests/CoreAudioResamplerTests.swift
+  s_6ca7fad3f39557::t_0cc017bab98446 1-50
+Tests/Integration/resamplers.sh
+  s_6ca7fad3f39557::t_f324b0b6a44ab4 1-34,36-40,42-51,54-65,71-76
+  s_6ca7fad3f39557::t_ed2deaa95b9386 66-70
+  s_6ca7fad3f39557::t_c138fa1cb0ba01 35,41,52-53
+Sources/Chromaprint/Fingerprinter.swift
+  s_6ca7fad3f39557::t_88284e1ef970f9 10-11,16,35,48,51-52,59-64,90,98-101,111,120-128,130
+Tests/ChromaprintTests/ChromaprintTests.swift
+  s_6ca7fad3f39557::t_0cc017bab98446 11,19,31-33,94-100
+.github/workflows/ci.yml
+  s_6ca7fad3f39557::t_f324b0b6a44ab4 15-18,23-53
+Sources/Chromaprint/PCMResampler.swift
+  s_6ca7fad3f39557::t_88284e1ef970f9 1-5,10-12,16-36
+  s_6ca7fad3f39557::t_3e9ba9a9f1de57 6-9,13-15
+Sources/ChromaprintFixedPointResampler/FixedPointResampler.swift
+  s_6ca7fad3f39557::t_ed2deaa95b9386 4
+  s_6ca7fad3f39557::t_1c4e4c9fa16192 9,13,17,19,46,48-54,79,117-118
+  s_6ca7fad3f39557::t_3e9ba9a9f1de57 3,5,129
+Tests/Integration/c_api.c
+  s_6ca7fad3f39557::t_0cc017bab98446 8-11,75-78
+Sources/Chromaprint/Fingerprint.swift
+  s_6ca7fad3f39557::t_88284e1ef970f9 37-39
+Native/Sources/CExports/ChromaprintC.swift
+  s_6ca7fad3f39557::t_88284e1ef970f9 99,106
+Sources/Chromaprint/CoreAudioPCMResampler.swift
+  s_6ca7fad3f39557::t_3e9ba9a9f1de57 16-19,48,65-67,73
+  s_6ca7fad3f39557::t_88284e1ef970f9 1-15,20-37,39-45,47,49-58,60-62,64,69-72,74-83
+  s_6ca7fad3f39557::t_c0d44f4bd9b79a 38,46,59,63,68
+Tests/ChromaprintTests/DSPTests.swift
+  s_6ca7fad3f39557::t_0cc017bab98446 4-6,82,91,110,120
+LICENSE.md
+  s_6ca7fad3f39557::t_c138fa1cb0ba01 4-8,10-17
+README.md
+  s_6ca7fad3f39557::t_c138fa1cb0ba01 3,14,17-20,22,26-47,60-61,66-68,87,129-131,135,153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5a165f8ae1ea1753af8c3aeee8a281b2e3c2e33e",
+  "prompts": {},
+  "sessions": {
+    "s_6ca7fad3f39557": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2384d-2bcb-7ff0-ad43-5be00dd6499f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -130,6 +130,14 @@ Build the dynamic product with `swift build --package-path Native -c release --p
 
 The header is in `Native/Sources/ChromaprintC/include/chromaprint.h`. Link with `-lChromaprintC` and make the Swift runtime available to the loader. All 24 public `chromaprint_*` functions retain the 1.6.2 signatures and allocation conventions. In a no-resampler build, `chromaprint_start` returns 0 for rates other than 11,025 Hz. A conversion error causes `chromaprint_feed` and `chromaprint_finish` to return 0 until a successful restart.
 
+## Linting
+
+CI uses [SwiftLint 0.65.1](https://github.com/realm/SwiftLint/releases/tag/0.65.1) to check both Swift packages. With that version on your `PATH`, run this from the repository root:
+
+```sh
+swiftlint lint --config .swiftlint.yml --disable-sourcekit --no-cache
+```
+
 ## Compatibility checks
 
 Run the core tests with `swift test -c release` and the file-decoder integration tests with `swift test --package-path Native -c release`. Add `--traits CoreAudioResampler` or `--traits NoResampler` to run the core tests for that build. The default tests include sample-exact resampling vectors, and every build runs the 11,025 Hz reference vectors. `bash Tests/Integration/resamplers.sh NoResampler` checks a downstream Swift build and the C library for that trait. Pass `CoreAudioResampler` on Apple platforms to check the Core Audio build.

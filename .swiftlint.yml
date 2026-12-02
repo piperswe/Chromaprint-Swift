@@ -1,0 +1,18 @@
+included:
+  - Package.swift
+  - Sources
+  - Tests
+  - Native/Package.swift
+  - Native/Sources
+  - Native/Tests
+
+only_rules:
+  - duplicate_enum_cases
+  - duplicate_imports
+  - duplicated_key_in_dictionary_literal
+  - force_cast
+  - force_try
+  - trailing_newline
+  - trailing_whitespace
+
+strict: true

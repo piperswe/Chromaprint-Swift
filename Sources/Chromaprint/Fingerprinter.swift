@@ -7,11 +7,13 @@ public final class Fingerprinter {
   public let algorithm: Algorithm
   public private(set) var sampleRate: Int
   public private(set) var channels: Int
+  /// A conversion failure stops this session until it is restarted.
+  public private(set) var resamplingError: Error?
   /// Leading-silence amplitude threshold used by algorithm 4.
   public var silenceThreshold: Int = 50
   private let spectrum: Spectrum
   private let classifiers: [Classifier]
-  private var resampler: Resampler?
+  private var resampler: (any PCMResampler)?
   private var mono = [Int16]()
   private var channelSum = 0, channelIndex = 0
   private var samples = [Int16]()
@@ -30,7 +32,7 @@ public final class Fingerprinter {
     classifiers = algorithm == .test1 ? Classifier.test1 : Classifier.test2
     spectrum = Spectrum(size: algorithm.frameSize)
     skippingSilence = algorithm == .test4
-    if sampleRate != Algorithm.sampleRate { resampler = Resampler(inputRate: sampleRate) }
+    resampler = try makePCMResampler(inputRate: sampleRate)
     mono.reserveCapacity(32768)
   }
 
@@ -43,15 +45,23 @@ public final class Fingerprinter {
   /// Starts a new analysis with a different PCM input format.
   public func restart(sampleRate: Int, channels: Int) throws {
     try Self.validate(sampleRate: sampleRate, channels: channels)
+    let nextResampler = try makePCMResampler(inputRate: sampleRate)
     self.sampleRate = sampleRate
     self.channels = channels
-    restart()
+    resampler = nextResampler
+    resetAnalysis()
   }
 
   /// Starts a new analysis at the same input format. As in 1.6.2, a session's
   /// algorithm-4 leading-silence gate is shared across restarts. Construct a
   /// new instance to trim the start of each independent recording.
   public func restart() {
+    resampler?.reset()
+    resetAnalysis()
+  }
+
+  private func resetAnalysis() {
+    resamplingError = nil
     channelIndex = 0
     channelSum = 0
     mono.removeAll(keepingCapacity: true)
@@ -59,7 +69,6 @@ public final class Fingerprinter {
     history.removeAll(keepingCapacity: true)
     words.removeAll(keepingCapacity: true)
     image = IntegralImage()
-    resampler = sampleRate == Algorithm.sampleRate ? nil : Resampler(inputRate: sampleRate)
   }
 
   /// Interleaved signed 16-bit PCM. Blocks may end partway through a channel frame.
@@ -78,6 +87,7 @@ public final class Fingerprinter {
   }
 
   private func consume<S: Sequence>(_ input: S) where S.Element == Int16 {
+    guard resamplingError == nil else { return }
     for sample in input {
       channelSum += Int(sample)
       channelIndex += 1
@@ -85,7 +95,10 @@ public final class Fingerprinter {
         mono.append(Int16(channelSum / channels))
         channelIndex = 0
         channelSum = 0
-        if mono.count == 32768 { flushBlock() }
+        if mono.count == 32768 {
+          flushBlock()
+          if resamplingError != nil { return }
+        }
       }
     }
   }
@@ -95,7 +108,7 @@ public final class Fingerprinter {
 
   /// Flushes pending input and takes a snapshot. Further feeding is supported.
   @discardableResult public func finish() -> Fingerprint {
-    if !mono.isEmpty { flushBlock() }
+    if resamplingError == nil && !mono.isEmpty { flushBlock() }
     return fingerprint
   }
 
@@ -104,11 +117,17 @@ public final class Fingerprinter {
 
   private func flushBlock() {
     let block: [Int16]
-    if resampler != nil {
-      block = resampler!.convert(&mono)
-    } else {
-      block = mono
+    do {
+      if let converted = try resampler?.convert(&mono) {
+        block = converted
+      } else {
+        block = mono
+        mono.removeAll(keepingCapacity: true)
+      }
+    } catch {
+      resamplingError = error
       mono.removeAll(keepingCapacity: true)
+      return
     }
     var first = 0
     while skippingSilence && first < block.count {

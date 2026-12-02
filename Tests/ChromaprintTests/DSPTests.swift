@@ -1,6 +1,9 @@
 import XCTest
 
 @testable import Chromaprint
+#if FFmpegResampler
+  import ChromaprintFixedPointResampler
+#endif
 
 final class DSPTests: XCTestCase {
   func testIntegralImageAgainstDirectSumAfterWraparound() {
@@ -76,6 +79,7 @@ final class DSPTests: XCTestCase {
     }
   }
 
+  #if FFmpegResampler
   func testResamplingMatchesUpstreamPCMAtEverySample() throws {
     let stereo = Fixture.pcm(try Data(contentsOf: Fixture.url("test_stereo_44100.raw")))
     let mono = stride(from: 0, to: stereo.count, by: 2).map {
@@ -84,7 +88,7 @@ final class DSPTests: XCTestCase {
     let expected = Fixture.pcm(try Data(contentsOf: Fixture.url("test_mono_11025.raw")))
     var converted = [Int16]()
     var pending = [Int16]()
-    var converter = Resampler(inputRate: 44100)
+    var converter = FixedPointResampler(inputRate: 44100, outputRate: Algorithm.sampleRate)
     XCTAssertTrue(converter.convert(&pending).isEmpty)
     for start in stride(from: 0, to: mono.count, by: 4093) {
       pending.append(contentsOf: mono[start..<min(start + 4093, mono.count)])
@@ -103,7 +107,7 @@ final class DSPTests: XCTestCase {
       (16000, 22569, 0x4be1_efc5_9802_7ee0),
     ]
     for (rate, count, expected) in vectors {
-      var converter = Resampler(inputRate: rate)
+      var converter = FixedPointResampler(inputRate: rate, outputRate: Algorithm.sampleRate)
       var input = Array(samples.prefix(32768))
       let output = converter.convert(&input)
       let digest = output.reduce(UInt64(0xcbf2_9ce4_8422_2325)) {
@@ -113,6 +117,7 @@ final class DSPTests: XCTestCase {
       XCTAssertEqual(digest, expected, "Input rate \(rate)")
     }
   }
+  #endif
 
   func testFirstOutputSampleBoundaryForEveryAlgorithm() throws {
     let hops = [1365, 1365, 4096, 1365, 1024]

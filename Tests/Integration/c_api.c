@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef EXPECTS_RESAMPLING
+#define EXPECTS_RESAMPLING 1
+#endif
+
 #define CHECK(expr) do { if (!(expr)) { \
     fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \
 } } while (0)
@@ -68,8 +72,10 @@ int main(void) {
         for (int i = 0; i < 8; ++i) CHECK(chromaprint_feed(ctx, pcm, 1024));
         CHECK(chromaprint_finish(ctx));
         CHECK(chromaprint_get_raw_fingerprint_size(ctx, &size) && size > 0);
-        CHECK(chromaprint_start(ctx, 48000, 2));
-        CHECK(chromaprint_get_raw_fingerprint_size(ctx, &size) && size == 0);
+        int previous_size = size;
+        CHECK(chromaprint_start(ctx, 48000, 2) == EXPECTS_RESAMPLING);
+        CHECK(chromaprint_get_raw_fingerprint_size(ctx, &size));
+        CHECK(size == (EXPECTS_RESAMPLING ? 0 : previous_size));
         chromaprint_free(ctx);
     }
     puts("C consumer passed");

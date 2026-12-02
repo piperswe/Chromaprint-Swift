@@ -11,6 +11,9 @@ final class SnapshotAndDecoderTests: XCTestCase {
       ("short", 11025, 1, .init(repeating: 1000, count: 2048)),
     ]
     for (name, rate, channels, samples) in cases {
+      #if !FFmpegResampler
+        guard rate == Algorithm.sampleRate else { continue }
+      #endif
       let expected = try XCTUnwrap(snapshots.pcm[name])
       XCTAssertEqual(expected.count, Algorithm.allCases.count)
       for (algorithm, golden) in zip(Algorithm.allCases, expected) {

@@ -1,6 +1,6 @@
 # Chromaprint 1.6.2 for Swift
 
-Generate AcoustID-compatible audio fingerprints from signed 16-bit PCM or decoded audio files. The DSP pipeline, fixed-point PCM resampler, fingerprint codec, matcher, and command-line logic are implemented in Swift. The root package uses a portable four-lane Swift SIMD radix-2 FFT on every platform. The fixed-point resampler uses eight-lane integer SIMD for filters up to 32 taps and a contiguous dot product for longer filters. It has no package dependencies or C targets. The native integrations are in a separate local SwiftPM package under `Native/`.
+Generate AcoustID-compatible audio fingerprints from signed 16-bit PCM or decoded audio files. The root package uses a portable four-lane Swift SIMD radix-2 FFT and lets you select the PCM resampler at build time. The default fixed-point resampler uses eight-lane integer SIMD for filters up to 32 taps and a contiguous dot product for longer filters. The root package has no external package dependencies or C targets. The native integrations are in a separate local SwiftPM package under `Native/`.
 
 | SwiftPM product | Use | Dependencies |
 | --- | --- | --- |
@@ -11,17 +11,40 @@ Generate AcoustID-compatible audio fingerprints from signed 16-bit PCM or decode
 
 ## Add the package
 
-Requires a Swift 5.9 or newer toolchain. In Xcode, use **Add Package Dependencies → Add Local** and select the extracted directory. Select the `Chromaprint` product for an app that already decodes audio. For a SwiftPM consumer with the package alongside it, add these entries to its manifest.
+Requires a Swift 6.1 or newer toolchain. To use the default resampler in Xcode, choose **Add Package Dependencies → Add Local**, select the extracted directory, and add the `Chromaprint` product. In a SwiftPM consumer, choose a dependency declaration in `Package.swift` and depend on the same product for every variant.
 
 ```swift
-// Package dependencies
-.package(path: "../Chromaprint-1.6.2")
+// Choose one package dependency.
+.package(path: "../Chromaprint-1.6.2")                                // Default
+.package(path: "../Chromaprint-1.6.2", traits: ["CoreAudioResampler"])  // Apple platforms
+.package(path: "../Chromaprint-1.6.2", traits: ["NoResampler"])         // Pre-resampled PCM
 
-// Target dependencies
+// Target dependency.
 .product(name: "Chromaprint", package: "Chromaprint-1.6.2")
 ```
 
-Only the optional decoder and CLI require FFmpeg. To build these products, install FFmpeg headers, libraries, and pkg-config. On macOS, run `brew install ffmpeg pkgconf`. On Debian or Ubuntu, install `pkg-config libavformat-dev libavcodec-dev libavutil-dev libswresample-dev`. The core library builds on its own with `swift build --target Chromaprint`.
+### Choose a resampler
+
+| SwiftPM trait | PCM input | Chromaprint build |
+| --- | --- | --- |
+| `FFmpegResampler` (default) | Resamples with the upstream-compatible fixed-point Swift port on all supported platforms | Includes the LGPL-2.1-or-later resampler |
+| `CoreAudioResampler` | Uses Apple's Core Audio converter. Fingerprints for resampled audio can differ from the fixed-point version | MIT |
+| `NoResampler` | Requires 11,025 Hz PCM, including multichannel input | MIT |
+
+All builds downmix to mono and bypass conversion at 11,025 Hz. Without a resampler, a different rate causes the `Fingerprinter` initializer, the one-shot `Fingerprint` initializer, or `restart(sampleRate:channels:)` to throw `ChromaprintError.invalidAudioFormat`.
+
+An explicit trait set replaces the default for that dependency declaration. SwiftPM combines trait requests across the dependency graph. Use the same explicit selection on every dependency that requests a resampler, including `Native/` if present. Incompatible requests fail at build time. You can also pass `traits: []` to request no traits. Use `["NoResampler"]` to detect another dependency requesting a resampler as a conflict.
+
+Build from this checkout with SwiftPM.
+
+```sh
+swift build --target Chromaprint
+swift build --target Chromaprint --traits CoreAudioResampler
+swift build --target Chromaprint --traits NoResampler
+swift build --target Chromaprint --disable-default-traits
+```
+
+Only the optional decoder and CLI require system FFmpeg. To build these products, install FFmpeg headers, libraries, and pkg-config. On macOS, run `brew install ffmpeg pkgconf`. On Debian or Ubuntu, install `pkg-config libavformat-dev libavcodec-dev libavutil-dev libswresample-dev`.
 
 ```sh
 swift build --package-path Native -c release
@@ -34,13 +57,15 @@ swift run --package-path Native -c release fpcalc -json recording.flac
 ```swift
 import Chromaprint
 
-func identify(stereoPCM: [Int16]) throws -> String {
-    let fp = try Fingerprint(samples: stereoPCM, sampleRate: 44_100, channels: 2)
+func identify(stereoPCM: [Int16], sampleRate: Int) throws -> String {
+    let fp = try Fingerprint(samples: stereoPCM, sampleRate: sampleRate, channels: 2)
     return try fp.encoded()
 }
 ```
 
-For a microphone or decoder, construct a `Fingerprinter` and feed interleaved `Int16` samples as they arrive. It accepts an array, a slice, or an `UnsafeBufferPointer<Int16>`. Buffers may split a multichannel sample frame. `finish()` flushes the current input and returns an immutable snapshot. A short recording can produce an empty fingerprint while the analysis window fills.
+For a microphone or decoder, construct a `Fingerprinter` and feed interleaved `Int16` samples as they arrive. It accepts an array, a slice, or an `UnsafeBufferPointer<Int16>`. Buffers may split a multichannel sample frame. `finish()` processes pending input and returns an immutable snapshot. You can continue feeding afterward. A short recording can produce an empty fingerprint while the analysis window fills.
+
+Check `resamplingError` after feeding or finishing a streaming session. A conversion failure leaves the last valid fingerprint prefix available and stops input processing until a successful restart. The one-shot initializer throws conversion errors.
 
 For decoded files, explicitly add the nested `Native/` package as a second local dependency and select its `ChromaprintFFmpeg` product. Keep the extracted directory structure so its relative core dependency resolves.
 
@@ -59,7 +84,7 @@ func identify(file: URL) throws -> (duration: TimeInterval, fingerprint: String)
 }
 ```
 
-The example processes the entire file. The CLI defaults to the first 120 seconds. File duration comes from FFmpeg stream or container metadata and can be zero for a live stream. FFmpeg selects the audio stream and handles mid-stream channel-layout changes. For a capture device that supplies PCM directly, pass its native rate and channel count to `Fingerprinter` to use the library resampler.
+The example processes the entire file. The CLI defaults to the first 120 seconds. File duration comes from FFmpeg stream or container metadata and can be zero for a live stream. FFmpeg selects the audio stream and handles mid-stream channel-layout changes. For a capture device that supplies PCM directly, pass its rate and channel count to `Fingerprinter`. If the build has no resampler, convert the PCM to 11,025 Hz before feeding it.
 
 | Operation | Swift API |
 | --- | --- |
@@ -101,11 +126,13 @@ fpcalc -format s16le -rate 44100 -channels 2 - < recording.pcm
 
 ## C callers
 
-Build the dynamic product with `swift build --package-path Native -c release --product ChromaprintC`. The original header is in `Native/Sources/ChromaprintC/include/chromaprint.h`. Link with `-lChromaprintC` and make the Swift runtime available to the loader. All 24 public `chromaprint_*` functions retain the 1.6.2 signatures and allocation conventions.
+Build the dynamic product with `swift build --package-path Native -c release --product ChromaprintC`. Add `--traits CoreAudioResampler` or `--traits NoResampler` for an MIT build. If you depend on the native package from SwiftPM, select the trait on its dependency declaration, for example `.package(path: "../Chromaprint-1.6.2/Native", traits: ["NoResampler"])`.
+
+The header is in `Native/Sources/ChromaprintC/include/chromaprint.h`. Link with `-lChromaprintC` and make the Swift runtime available to the loader. All 24 public `chromaprint_*` functions retain the 1.6.2 signatures and allocation conventions. In a no-resampler build, `chromaprint_start` returns 0 for rates other than 11,025 Hz. A conversion error causes `chromaprint_feed` and `chromaprint_finish` to return 0 until a successful restart.
 
 ## Compatibility checks
 
-Run the core tests with `swift test -c release` and the file-decoder integration tests with `swift test --package-path Native -c release`. These tests use bundled inputs and committed expected results. They cover the FFT, all six classifier masks, quantizer boundaries, the integral-image ring buffer, sample-exact resampling, streaming state, codec boundaries, similarity hashing, matching, and FFmpeg decoding.
+Run the core tests with `swift test -c release` and the file-decoder integration tests with `swift test --package-path Native -c release`. Add `--traits CoreAudioResampler` or `--traits NoResampler` to run the core tests for that build. The default tests include sample-exact resampling vectors, and every build runs the 11,025 Hz reference vectors. `bash Tests/Integration/resamplers.sh NoResampler` checks a downstream Swift build and the C library for that trait. Pass `CoreAudioResampler` on Apple platforms to check the Core Audio build.
 
 To run the complete suite against both implementations, build the [upstream 1.6.2 source](https://github.com/acoustid/chromaprint/releases/tag/v1.6.2) with CMake. Use the same FFmpeg installation for both builds. The runner requires Python 3, Bash, a C compiler, pkg-config, the FFmpeg command-line tools, and the FFmpeg development libraries. From the extracted Swift package, with the upstream source in a sibling directory named `chromaprint-upstream`, run:
 
@@ -123,4 +150,4 @@ Verified on Apple Silicon macOS with Swift 6.4.4 and FFmpeg 9.0.2. Platform and 
 
 ## Source and licensing
 
-`LICENSE.md` contains the upstream notices. The Swift resampler derives from FFmpeg's LGPL-2.1-or-later resampler. Its license text is included in `COPYING.LESSER`. The Chromaprint-specific algorithms and trained classifier tables carry the upstream MIT notice. The optional decoder links to your FFmpeg installation.
+See [LICENSE.md](LICENSE.md) for the MIT and LGPL notices and the scope of each build. The fixed-point resampler's license text is in [COPYING.LESSER](COPYING.LESSER). The [fixture provenance](Tests/Snapshots/PROVENANCE.md) records the licenses and sources of the bundled audio.

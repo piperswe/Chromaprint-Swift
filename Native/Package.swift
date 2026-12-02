@@ -1,5 +1,8 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.1
 import PackageDescription
+
+let resamplers: Set<String> = ["FFmpegResampler", "CoreAudioResampler", "NoResampler"]
+let resamplerTraits = Set(resamplers.map { Trait(name: $0) })
 
 let package = Package(
   name: "ChromaprintNative",
@@ -8,7 +11,12 @@ let package = Package(
     .library(name: "ChromaprintC", type: .dynamic, targets: ["ChromaprintC", "CExports"]),
     .executable(name: "fpcalc", targets: ["fpcalc"]),
   ],
-  dependencies: [.package(name: "Core", path: "..")],
+  traits: resamplerTraits.union([.default(enabledTraits: ["FFmpegResampler"])]),
+  dependencies: [
+    .package(
+      name: "Core", path: "..",
+      traits: Set(resamplers.map { .trait(name: $0, condition: .when(traits: [$0])) })),
+  ],
   targets: [
     .target(name: "CExports", dependencies: [.product(name: "Chromaprint", package: "Core")]),
     .target(name: "ChromaprintC"),
@@ -22,5 +30,6 @@ let package = Package(
     .executableTarget(
       name: "fpcalc", dependencies: [.product(name: "Chromaprint", package: "Core"), "ChromaprintFFmpeg", "CFFmpeg"]),
     .testTarget(name: "DecoderTests", dependencies: [.product(name: "Chromaprint", package: "Core"), "ChromaprintFFmpeg"]),
-  ]
+  ],
+  swiftLanguageModes: [.v5]
 )

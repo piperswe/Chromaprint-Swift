@@ -8,6 +8,7 @@ final class ChromaprintTests: XCTestCase {
     Fixture.pcm(try Data(contentsOf: Fixture.url("test_stereo_44100.raw")))
   }
 
+  #if FFmpegResampler
   func testUpstreamAPIVector() throws {
     let engine = try Fingerprinter(sampleRate: 44100)
     engine.feed(try originalPCM())
@@ -15,6 +16,7 @@ final class ChromaprintTests: XCTestCase {
     XCTAssertEqual(try result.encoded(), "AQAAC0kkZUqYREkUnFAXHk8uuMZl6EfO4zu-4ABKFGESWIIMEQE")
     XCTAssertEqual(result.similarityHash, 3_732_003_127)
   }
+  #endif
 
   func testTaggedReferenceAcrossFormatsAndFeedBoundaries() throws {
     struct Vector: Decodable {
@@ -26,6 +28,9 @@ final class ChromaprintTests: XCTestCase {
       [Vector].self, from: Data(contentsOf: Fixture.url("reference.json")))
     let source = try originalPCM()
     for vector in cases {
+      #if !FFmpegResampler
+        guard vector.rate == Algorithm.sampleRate else { continue }
+      #endif
       let algorithm = try XCTUnwrap(Algorithm(rawValue: vector.algorithm))
       let engine = try Fingerprinter(
         sampleRate: vector.rate, channels: vector.channels, algorithm: algorithm)
@@ -86,8 +91,13 @@ final class ChromaprintTests: XCTestCase {
   }
 
   func testSilenceAndInputValidation() throws {
-    let stream = try Fingerprinter(sampleRate: 44100)
-    stream.feed(repeatElement(Int16(0), count: 130 * 1024))
+    #if FFmpegResampler
+      let stream = try Fingerprinter(sampleRate: 44100)
+      stream.feed(repeatElement(Int16(0), count: 130 * 1024))
+    #else
+      let stream = try Fingerprinter(sampleRate: Algorithm.sampleRate)
+      stream.feed(repeatElement(Int16(0), count: 130 * 256))
+    #endif
     XCTAssertEqual(try stream.finish().encoded(), "AQAAA0mUaEkSRZEGAA")
     let trim = try Fingerprinter(sampleRate: 11025, algorithm: .test4)
     trim.silenceThreshold = 100

@@ -34,7 +34,9 @@ public struct Fingerprint: Equatable, Sendable {
   ) throws where S.Element == Int16 {
     let stream = try Fingerprinter(sampleRate: sampleRate, channels: channels, algorithm: algorithm)
     stream.feed(samples)
-    self = stream.finish()
+    let result = stream.finish()
+    if let error = stream.resamplingError { throw error }
+    self = result
   }
 
   public init(rawValues: [UInt32], algorithm: Algorithm = .default) {

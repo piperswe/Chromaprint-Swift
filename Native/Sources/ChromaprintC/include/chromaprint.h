@@ -214,6 +214,8 @@ CHROMAPRINT_API int chromaprint_get_delay_ms(ChromaprintContext *ctx);
 /**
  * Restart the computation of a fingerprint with a new audio stream.
  *
+ * In a Swift build without a resampler, sample_rate must be 11025.
+ *
  * @param[in] ctx Chromaprint context pointer
  * @param[in] sample_rate sample rate of the audio stream (in Hz)
  * @param[in] num_channels numbers of channels in the audio stream (1 or 2)
@@ -224,6 +226,8 @@ CHROMAPRINT_API int chromaprint_start(ChromaprintContext *ctx, int sample_rate, 
 
 /**
  * Send audio data to the fingerprint calculator.
+ *
+ * After a resampling error, restart with chromaprint_start() before feeding again.
  *
  * @param[in] ctx Chromaprint context pointer
  * @param[in] data raw audio data, should point to an array of 16-bit signed
@@ -236,6 +240,8 @@ CHROMAPRINT_API int chromaprint_feed(ChromaprintContext *ctx, const int16_t *dat
 
 /**
  * Process any remaining buffered audio data.
+ *
+ * A resampling error returns 0 and leaves the last valid fingerprint prefix available.
  *
  * @param[in] ctx Chromaprint context pointer
  *

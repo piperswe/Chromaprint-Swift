@@ -12,11 +12,45 @@ jobs:
     strategy:
       matrix:
         os: [macos-15, ubuntu-24.04]
+        resampler: [default, NoResampler, CoreAudioResampler]
+        exclude:
+          - os: ubuntu-24.04
+            resampler: CoreAudioResampler
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - name: Test Swift package
-        run: swift test -c release
+        env:
+          RESAMPLER: ${{ matrix.resampler }}
+        run: |
+          if [ "$RESAMPLER" = default ]; then
+            swift test -c release
+          else
+            swift test -c release --traits "$RESAMPLER"
+          fi
+      - name: Verify downstream MIT Swift and C builds
+        if: matrix.resampler != 'default'
+        env:
+          RESAMPLER: ${{ matrix.resampler }}
+        run: bash Tests/Integration/resamplers.sh "$RESAMPLER"
+      - name: Verify that disabling all traits also selects no resampler
+        if: runner.os == 'Linux' && matrix.resampler == 'NoResampler'
+        run: bash Tests/Integration/resamplers.sh none
+      - name: Reject incompatible resampler selections
+        if: runner.os == 'Linux' && matrix.resampler == 'default'
+        run: |
+          if swift build --traits FFmpegResampler,NoResampler --target Chromaprint > "$RUNNER_TEMP/conflict.log" 2>&1; then
+            echo "Conflicting traits unexpectedly built"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/conflict.log"
+          grep -Fq 'Select only one Chromaprint resampler trait' "$RUNNER_TEMP/conflict.log"
+          if swift build --traits CoreAudioResampler --target Chromaprint > "$RUNNER_TEMP/platform.log" 2>&1; then
+            echo "Core Audio unexpectedly built on Linux"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/platform.log"
+          grep -Fq "CoreAudioResampler trait requires AVFAudio" "$RUNNER_TEMP/platform.log"
 
   upstream-parity:
     runs-on: macos-15

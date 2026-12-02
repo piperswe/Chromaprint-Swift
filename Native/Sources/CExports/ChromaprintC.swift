@@ -96,14 +96,14 @@ public func feed(_ handle: UnsafeMutableRawPointer?, _ input: UnsafePointer<Int1
     return 0
   }
   engine.feed(UnsafeBufferPointer(start: input, count: Int(count)))
-  return 1
+  return engine.resamplingError == nil ? 1 : 0
 }
 
 @_cdecl("chromaprint_finish")
 public func finish(_ handle: UnsafeMutableRawPointer?) -> Int32 {
   guard let engine = context(handle)?.engine else { return 0 }
   engine.finish()
-  return 1
+  return engine.resamplingError == nil ? 1 : 0
 }
 
 @_cdecl("chromaprint_clear_fingerprint")

@@ -1,15 +1,20 @@
 License
 =======
 
-Chromaprint's own code and its Swift port use the MIT license. The Swift
-resampler in `Sources/Chromaprint/Resampler.swift` derives from FFmpeg's
-`resample2.c` and is licensed under the GNU Lesser General Public License
-version 2.1 or later.
+Chromaprint's fingerprinting code, Core Audio adapter, and C interface use the
+MIT license. The fixed-point resampler in
+[`Sources/ChromaprintFixedPointResampler`](Sources/ChromaprintFixedPointResampler)
+derives from FFmpeg's `resample2.c` and uses the GNU Lesser General Public
+License version 2.1 or later.
 
-The package as a whole is distributed under the LGPL 2.1 terms, following
-upstream Chromaprint's license structure. The optional FFmpeg integration
-links to the FFmpeg libraries installed on your system. Binary distributions
-should account for the licenses of the external libraries they link.
+The default `FFmpegResampler` build includes the LGPL resampler. Builds of
+`Chromaprint` or `ChromaprintC` that select `CoreAudioResampler` or
+`NoResampler`, or disable all traits, exclude that implementation and may
+be used under the MIT license. See the [build options](README.md#choose-a-resampler).
+
+The optional `ChromaprintFFmpeg` decoder and `fpcalc` link to the FFmpeg
+libraries installed on your system. Those libraries carry their own licenses
+independent of the selected PCM resampler.
 
 ## MIT License
 

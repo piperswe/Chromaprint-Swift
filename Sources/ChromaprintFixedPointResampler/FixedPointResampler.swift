@@ -1,19 +1,22 @@
 // Swift translation of FFmpeg's resample2.c, copyright (c) 2004 Michael Niedermayer.
 // Distributed under LGPL-2.1-or-later. See LICENSE.md and COPYING.LESSER.
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// SwiftPM can schedule this target even when its dependency condition is disabled.
+#if FFmpegResampler
 import Foundation
 
 /// The fixed-point polyphase converter used by Chromaprint's PCM API.
-struct Resampler {
+package struct FixedPointResampler {
   private let taps: Int
   private let bank: [Int16]
   private let packedBank: [SIMD8<Int16>]
-  private let step, remainder: Int
+  private let step, remainder, outputRate: Int
   private var index: Int
   private var fraction = 0
 
-  init(inputRate: Int) {
+  package init(inputRate: Int, outputRate: Int) {
     let phases = 256
-    let factor = min(Double(Algorithm.sampleRate) * 0.8 / Double(inputRate), 1)
+    let factor = min(Double(outputRate) * 0.8 / Double(inputRate), 1)
     let length = Int(ceil(16 / factor))
     let center = (length - 1) / 2
     var bank = [Int16](repeating: 0, count: length * phases)
@@ -40,9 +43,15 @@ struct Resampler {
     }
     self.taps = length
     self.bank = bank
+    self.outputRate = outputRate
     index = -phases * center
-    step = inputRate * phases / Algorithm.sampleRate
-    remainder = inputRate * phases % Algorithm.sampleRate
+    step = inputRate * phases / outputRate
+    remainder = inputRate * phases % outputRate
+  }
+
+  package mutating func reset() {
+    index = -256 * ((taps - 1) / 2)
+    fraction = 0
   }
 
   @inline(__always)
@@ -67,7 +76,7 @@ struct Resampler {
   }
 
   /// Advances until the input window or upstream's output block is exhausted.
-  mutating func convert(_ input: inout [Int16]) -> [Int16] {
+  package mutating func convert(_ input: inout [Int16]) -> [Int16] {
     guard !input.isEmpty else { return [] }
     var output = [Int16]()
     while output.count < 32768 {
@@ -105,8 +114,8 @@ struct Resampler {
       output.append(Int16(clamping: (value &+ 16384) >> 15))
       fraction += remainder
       index += step
-      if fraction >= Algorithm.sampleRate {
-        fraction -= Algorithm.sampleRate
+      if fraction >= outputRate {
+        fraction -= outputRate
         index += 1
       }
     }
@@ -117,3 +126,4 @@ struct Resampler {
     return output
   }
 }
+#endif

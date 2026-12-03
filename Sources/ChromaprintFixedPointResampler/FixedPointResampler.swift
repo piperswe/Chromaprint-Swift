@@ -9,19 +9,20 @@ import Foundation
 package struct FixedPointResampler {
   private let taps: Int
   private let bank: [Int16]
-  private let packedBank: [SIMD8<Int16>]
   private let step, remainder, outputRate: Int
   private var index: Int
   private var fraction = 0
 
   package init(inputRate: Int, outputRate: Int) {
     let phases = 256
+    // An integer input/output ratio always lands on phase zero.
+    let phaseCount = inputRate % outputRate == 0 ? 1 : phases
     let factor = min(Double(outputRate) * 0.8 / Double(inputRate), 1)
     let length = Int(ceil(16 / factor))
     let center = (length - 1) / 2
-    var bank = [Int16](repeating: 0, count: length * phases)
+    var bank = [Int16](repeating: 0, count: length * phaseCount)
     var weights = [Double](repeating: 0, count: length)
-    for phase in 0..<phases {
+    for phase in 0..<phaseCount {
       var sum = 0.0
       for tap in 0..<length {
         let x = Double.pi * (Double(tap - center) - Double(phase) / Double(phases)) * factor
@@ -35,12 +36,6 @@ package struct FixedPointResampler {
         bank[phase * length + tap] = Int16(clamping: Int(value))
       }
     }
-    // Longer contiguous dot products vectorize more efficiently in the scalar loop.
-    packedBank = (0..<(length <= 32 ? phases * (length / 8) : 0)).map { i in
-      let phase = i / (length / 8)
-      let group = i % (length / 8)
-      return Self.loadEight(bank, at: phase * length + group * 8)
-    }
     self.taps = length
     self.bank = bank
     self.outputRate = outputRate
@@ -52,13 +47,6 @@ package struct FixedPointResampler {
   package mutating func reset() {
     index = -256 * ((taps - 1) / 2)
     fraction = 0
-  }
-
-  @inline(__always)
-  private static func loadEight(_ samples: [Int16], at i: Int) -> SIMD8<Int16> {
-    SIMD8(
-      samples[i], samples[i + 1], samples[i + 2], samples[i + 3],
-      samples[i + 4], samples[i + 5], samples[i + 6], samples[i + 7])
   }
 
   private static func bessel(_ x: Double) -> Double {
@@ -75,43 +63,64 @@ package struct FixedPointResampler {
     }
   }
 
+  @inline(__always)
+  private func dotProduct(_ audio: [Int16], at start: Int, filter: Int, taps: Int) -> Int16 {
+    var value: Int32 = 0
+    // The caller has established that both windows cover all taps.
+    for k in 0..<taps {
+      value &+= Int32(audio[start &+ k]) * Int32(bank[filter &+ k])
+    }
+    return Int16(clamping: (value &+ 16384) >> 15)
+  }
+
+  @inline(__always)
+  private func convertIntegerRatio(
+    _ audio: [Int16], start: Int, stride: Int, taps: Int, output: inout [Int16]
+  ) {
+    for i in output.indices {
+      output[i] = dotProduct(audio, at: start &+ i &* stride, filter: 0, taps: taps)
+    }
+  }
+
   /// Advances until the input window or upstream's output block is exhausted.
   package mutating func convert(_ input: inout [Int16]) -> [Int16] {
     guard !input.isEmpty else { return [] }
-    var output = [Int16]()
-    while output.count < 32768 {
+    // Each output advances by step * outputRate + remainder in this coordinate
+    // system. Negative indices use reflected input, even on a short block.
+    let inputLimit = Int64(max(0, input.count - taps + 1)) * 256 * Int64(outputRate)
+    let firstPosition = Int64(index) * Int64(outputRate) + Int64(fraction)
+    let advance = Int64(step) * Int64(outputRate) + Int64(remainder)
+    let count = inputLimit > firstPosition
+      ? Int(min(32768, (inputLimit - firstPosition - 1) / advance + 1)) : 0
+    var output = [Int16](repeating: 0, count: count)
+    let audio = input
+    if index >= 0 && step & 255 == 0 && remainder == 0 {
+      let start = index >> 8
+      let stride = step >> 8
+      if taps == 80 {
+        // Specialize the 44.1 kHz filter loop so its fixed tap count can be unrolled.
+        convertIntegerRatio(audio, start: start, stride: stride, taps: 80, output: &output)
+      } else {
+        convertIntegerRatio(audio, start: start, stride: stride, taps: taps, output: &output)
+      }
+      input.removeFirst(min(input.count, start + count * stride))
+      index = 0
+      return output
+    }
+    var index = self.index
+    var fraction = self.fraction
+    for i in output.indices {
       let start = index >> 8
       let filter = (index & 255) * taps
-      var value: Int32 = 0
       if start < 0 {
+        var value: Int32 = 0
         for k in 0..<taps {
-          value &+= Int32(input[abs(start + k) % input.count]) * Int32(bank[filter + k])
+          value &+= Int32(audio[abs(start + k) % audio.count]) * Int32(bank[filter + k])
         }
+        output[i] = Int16(clamping: (value &+ 16384) >> 15)
       } else {
-        guard start + taps <= input.count else { break }
-        if packedBank.isEmpty {
-          for k in 0..<taps {
-            value &+= Int32(input[start + k]) * Int32(bank[filter + k])
-          }
-        } else {
-          let groups = taps / 8
-          let phaseStart = (index & 255) * groups
-          var sums = SIMD8<Int32>.zero
-          for group in 0..<groups {
-            let audio = SIMD8<Int32>(
-              truncatingIfNeeded: Self.loadEight(input, at: start + 8 * group))
-            let weights = SIMD8<Int32>(truncatingIfNeeded: packedBank[phaseStart + group])
-            sums = sums &+ (audio &* weights)
-          }
-          // Integer addition modulo 2^32 permits reducing in any lane order.
-          value = sums.wrappedSum()
-          for k in (groups * 8)..<taps {
-            let sample = Int32(input[start + k])
-            value &+= sample * Int32(bank[filter + k])
-          }
-        }
+        output[i] = dotProduct(audio, at: start, filter: filter, taps: taps)
       }
-      output.append(Int16(clamping: (value &+ 16384) >> 15))
       fraction += remainder
       index += step
       if fraction >= outputRate {
@@ -123,6 +132,8 @@ package struct FixedPointResampler {
       input.removeFirst(min(input.count, index >> 8))
       index &= 255
     }
+    self.index = index
+    self.fraction = fraction
     return output
   }
 }

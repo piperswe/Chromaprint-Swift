@@ -23,6 +23,7 @@ public final class Fingerprinter {
   private var skippingSilence: Bool
   private var levels = [Int](repeating: 0, count: 55)
   private var levelIndex = 0, levelSum = 0, levelCount = 0
+  private static let blockSize = 32768
 
   public init(sampleRate: Int, channels: Int = 1, algorithm: Algorithm = .default) throws {
     try Self.validate(sampleRate: sampleRate, channels: channels)
@@ -33,7 +34,7 @@ public final class Fingerprinter {
     spectrum = Spectrum(size: algorithm.frameSize)
     skippingSilence = algorithm == .test4
     resampler = try makePCMResampler(inputRate: sampleRate)
-    mono.reserveCapacity(32768)
+    mono.reserveCapacity(Self.blockSize)
   }
 
   private static func validate(sampleRate: Int, channels: Int) throws {
@@ -73,12 +74,59 @@ public final class Fingerprinter {
 
   /// Interleaved signed 16-bit PCM. Blocks may end partway through a channel frame.
   public func feed(_ samples: ArraySlice<Int16>) {
-    consume(samples)
+    guard resamplingError == nil, !samples.isEmpty else { return }
+    guard channels <= 2 else {
+      consume(samples)
+      return
+    }
+
+    var start = samples.startIndex
+    if channelIndex != 0 {
+      consume(samples.prefix(1))
+      guard resamplingError == nil else { return }
+      start += 1
+    }
+    let end = samples.endIndex - (samples.endIndex - start) % channels
+    while start < end {
+      let stop = min(end, start + (Self.blockSize - mono.count) * channels)
+      if channels == 1 {
+        mono.append(contentsOf: samples[start..<stop])
+      } else {
+        appendStereo(samples[start..<stop])
+      }
+      start = stop
+      if mono.count == Self.blockSize {
+        flushBlock()
+        guard resamplingError == nil else { return }
+      }
+    }
+    if start < samples.endIndex { consume(samples[start...]) }
+  }
+
+  private func appendStereo(_ samples: ArraySlice<Int16>) {
+    let count = samples.count / 2
+    var mixed = [Int16](repeating: 0, count: count)
+    for frame in 0..<count {
+      let i = samples.startIndex + 2 * frame
+      let sum = Int32(samples[i]) + Int32(samples[i + 1])
+      mixed[frame] = Int16(truncatingIfNeeded: sum / 2)
+    }
+    mono.append(contentsOf: mixed)
   }
 
   /// Feeds a whole interleaved PCM array through its shared-storage slice.
   public func feed(_ samples: [Int16]) {
     feed(samples[...])
+  }
+
+  /// Copies bounded chunks from other random-access PCM storage.
+  @inlinable public func feed<C: RandomAccessCollection>(_ input: C) where C.Element == Int16 {
+    var start = input.startIndex
+    while start != input.endIndex && resamplingError == nil {
+      let end = input.index(start, offsetBy: 32768, limitedBy: input.endIndex) ?? input.endIndex
+      feed(Array(input[start..<end]))
+      start = end
+    }
   }
 
   /// Accepts arbitrary sequences, including single-pass sources.
@@ -95,7 +143,7 @@ public final class Fingerprinter {
         mono.append(Int16(channelSum / channels))
         channelIndex = 0
         channelSum = 0
-        if mono.count == 32768 {
+        if mono.count == Self.blockSize {
           flushBlock()
           if resamplingError != nil { return }
         }
@@ -140,11 +188,8 @@ public final class Fingerprinter {
       if levelSum / levelCount > silenceThreshold { skippingSilence = false } else { first += 1 }
     }
     samples.append(contentsOf: block[first...])
-    let size = algorithm.frameSize
-    var offset = 0
-    while offset + size <= samples.count {
-      process(spectrum.chroma(samples[offset..<offset + size]))
-      offset += algorithm.itemDuration
+    let offset = spectrum.analyze(samples[...], hop: algorithm.itemDuration) {
+      process($0)
     }
     samples.removeFirst(offset)
   }

@@ -1,6 +1,6 @@
 # Chromaprint 1.6.2 for Swift
 
-Generate AcoustID-compatible audio fingerprints from signed 16-bit PCM or decoded audio files. The root package uses a portable four-lane Swift SIMD radix-2 FFT and lets you select the PCM resampler at build time. The default fixed-point resampler uses eight-lane integer SIMD for filters up to 32 taps and a contiguous dot product for longer filters. The root package has no external package dependencies or C targets. The native integrations are in a separate local SwiftPM package under `Native/`.
+Generate AcoustID-compatible audio fingerprints from signed 16-bit PCM or decoded audio files. The root package uses a portable eight-lane Swift SIMD real FFT and lets you select the PCM resampler at build time. The default fixed-point resampler uses contiguous dot products and a single filter phase for integer downsampling ratios. The root package has no external package dependencies or C targets. The native integrations are in a separate local SwiftPM package under `Native/`.
 
 | SwiftPM product | Use | Dependencies |
 | --- | --- | --- |
@@ -166,6 +166,19 @@ The test scans subdirectories for audio streams and compares every raw fingerpri
 The test continues after errors and exits `1` if it finds a mismatch, encounters an audio or scan error, or finds no audio to compare. Clips too short to produce a fingerprint count as errors. Usage and setup errors exit `2`.
 
 Verified on Apple Silicon macOS with Swift 6.4.4 and FFmpeg 9.0.2. Platform and decoder differences can be investigated with the same runner.
+
+## Performance benchmark
+
+Build the upstream shared library as above, then build the Swift C-compatible library in release mode. Supply both paths to the benchmark.
+
+```sh
+swift build --package-path Native -c release --product ChromaprintC
+bin=$(swift build --package-path Native -c release --show-bin-path)
+python3 -B Tests/Benchmarks/pcm.py \
+  ../chromaprint-reference/src/libchromaprint.so "$bin/libChromaprintC.so"
+```
+
+On macOS, use the corresponding `.dylib` paths. The benchmark repeats bundled PCM fixtures to 120 seconds for 11,025 Hz mono, 44,100 Hz stereo, and 16,000 Hz mono. It checks fingerprint equality before reporting median process CPU time over 11 interleaved runs. Pass `--baseline` with a previous Swift library to include it in the same run, or `--algorithm` to select another CLI algorithm number. Record the upstream version and FFT backend when sharing results.
 
 ## Source and licensing
 

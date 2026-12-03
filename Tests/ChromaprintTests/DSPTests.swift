@@ -79,6 +79,26 @@ final class DSPTests: XCTestCase {
     }
   }
 
+  func testBatchedChromaMatchesIndividualFrames() {
+    for algorithm in [Algorithm.test2, .test3, .test5] {
+      let size = algorithm.frameSize
+      let hop = algorithm.itemDuration
+      let start = 7
+      let pcm = (0..<(start + size + 4 * hop - 1)).map { i in
+        Int16(truncatingIfNeeded: i &* (i &+ 257))
+      }
+      let spectrum = Spectrum(size: size)
+      var actual = [[Double]]()
+      let consumed = spectrum.analyze(pcm[start...], hop: hop) { actual.append($0) }
+      let expected = (0..<4).map { frame in
+        let offset = start + frame * hop
+        return spectrum.chroma(pcm[offset..<(offset + size)])
+      }
+      XCTAssertEqual(consumed, 4 * hop, "\(algorithm)")
+      XCTAssertEqual(actual, expected, "\(algorithm)")
+    }
+  }
+
   #if FFmpegResampler
   func testResamplingMatchesUpstreamPCMAtEverySample() throws {
     let stereo = Fixture.pcm(try Data(contentsOf: Fixture.url("test_stereo_44100.raw")))

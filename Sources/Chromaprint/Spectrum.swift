@@ -8,6 +8,7 @@ import Foundation
 
 /// Computes only the bins contributing to the twelve pitch classes.
 final class Spectrum {
+  private let size: Int
   private let bins: Range<Int>
   private let pitch: [Int]
   #if canImport(Accelerate) && CHROMAPRINT_ACCELERATE
@@ -18,6 +19,11 @@ final class Spectrum {
     private let exponent: vDSP_Length
   #else
     private typealias Lanes = SIMD8<Float>
+
+    private enum Input {
+      case pcm(ArraySlice<Int16>)
+      case packed([SIMD4<Float>], start: Int, quartetStride: Int)
+    }
 
     private struct ComplexGroup {
       let real: Lanes
@@ -41,14 +47,15 @@ final class Spectrum {
       }
     }
 
-    private let reversedOffsets: [Int]
-    private let windowGroups: [ComplexGroup]
+    private let reversedGroups: [Int]
+    private let windowGroups: [SIMD4<Float>]
     private var groups: [ComplexGroup]
     private let twiddles: [ComplexGroup]
     private let unpackTwiddles: [ComplexGroup]
   #endif
 
   init(size: Int) {
+    self.size = size
     let rate = Double(Algorithm.sampleRate)
     bins = Int((28 * Double(size) / rate).rounded())..<Int((3520 * Double(size) / rate).rounded())
     pitch = bins.map { bin in
@@ -103,21 +110,17 @@ final class Spectrum {
           result = (result << 1) | (value & 1)
           value >>= 1
         }
-        return 2 * result
+        return result
       }
-      reversedOffsets = baseIndices
+      reversedGroups = baseIndices
       // Bit-reverse the three low bits within each group.
       let spacing = size / 8
       let order = [0, 4, 2, 6, 1, 5, 3, 7]
-      windowGroups = baseIndices.map { base in
-        var real = Lanes.zero
-        var imaginary = Lanes.zero
-        for lane in order.indices {
-          let i = base + order[lane] * spacing
-          real[lane] = weights[i]
-          imaginary[lane] = weights[i + 1]
+      windowGroups = (0..<(complexSize / 16)).flatMap { group in
+        order.map { row in
+          let i = 4 * group + row * spacing
+          return SIMD4(weights[i], weights[i + 1], weights[i + 2], weights[i + 3])
         }
-        return ComplexGroup(real: real, imaginary: imaginary)
       }
     #endif
   }
@@ -126,51 +129,78 @@ final class Spectrum {
     deinit { vDSP_destroy_fftsetup(setup) }
   #else
     @inline(__always)
-    private static func transformEight(_ input: Lanes, _ imag: Lanes) -> ComplexGroup {
-      @inline(__always)
-      func pairs(_ x: Lanes) -> Lanes {
-        let left = Lanes(x[0], x[0], x[2], x[2], x[4], x[4], x[6], x[6])
-        let right = Lanes(x[1], x[1], x[3], x[3], x[5], x[5], x[7], x[7])
-        return left + right * Lanes(1, -1, 1, -1, 1, -1, 1, -1)
-      }
+    private static func rotate(_ z: SIMD4<Float>) -> SIMD4<Float> {
+      SIMD4(z.y, -z.x, z.w, -z.z)
+    }
 
-      let re2 = pairs(input)
-      let im2 = pairs(imag)
-      @inline(__always)
-      func lowQuads(_ x: Lanes) -> Lanes {
-        Lanes(x[0], x[1], x[0], x[1], x[4], x[5], x[4], x[5])
-      }
-      @inline(__always)
-      func highQuads(_ x: Lanes) -> Lanes {
-        Lanes(x[2], x[3], x[2], x[3], x[6], x[7], x[6], x[7])
-      }
-      let turned = ComplexGroup(real: highQuads(re2), imaginary: highQuads(im2)).multiplied(
-        by: ComplexGroup(
-          real: Lanes(1, 0, -1, 0, 1, 0, -1, 0),
-          imaginary: Lanes(0, -1, 0, 1, 0, -1, 0, 1)))
-      let re4 = lowQuads(re2) + turned.real
-      let im4 = lowQuads(im2) + turned.imaginary
+    @inline(__always)
+    private static func transformFour(
+      _ a: SIMD4<Float>, _ b: SIMD4<Float>, _ c: SIMD4<Float>, _ d: SIMD4<Float>
+    ) -> (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) {
+      let leftEven = a + b
+      let leftOdd = a - b
+      let rightEven = c + d
+      let rightOdd = rotate(c - d)
+      return (leftEven + rightEven, leftOdd + rightOdd, leftEven - rightEven, leftOdd - rightOdd)
+    }
 
-      @inline(__always)
-      func lowHalf(_ x: Lanes) -> Lanes {
-        Lanes(x[0], x[1], x[2], x[3], x[0], x[1], x[2], x[3])
-      }
-      @inline(__always)
-      func highHalf(_ x: Lanes) -> Lanes {
-        Lanes(x[4], x[5], x[6], x[7], x[4], x[5], x[6], x[7])
-      }
+    @inline(__always)
+    private static func transformEightPairs(
+      _ a: SIMD4<Float>, _ b: SIMD4<Float>, _ c: SIMD4<Float>, _ d: SIMD4<Float>,
+      _ e: SIMD4<Float>, _ f: SIMD4<Float>, _ g: SIMD4<Float>, _ h: SIMD4<Float>
+    ) -> (ComplexGroup, ComplexGroup) {
+      let (u0, u1, u2, u3) = transformFour(a, b, c, d)
+      let (v0, v1, v2, v3) = transformFour(e, f, g, h)
       let diagonal: Float = 0.7071067811865476
-      let right = ComplexGroup(real: highHalf(re4), imaginary: highHalf(im4)).multiplied(
-        by: ComplexGroup(
-          real: Lanes(1, diagonal, 0, -diagonal, -1, -diagonal, 0, diagonal),
-          imaginary: Lanes(0, -diagonal, -1, -diagonal, 0, diagonal, 1, diagonal)))
-      return ComplexGroup(real: lowHalf(re4) + right.real, imaginary: lowHalf(im4) + right.imaginary)
+      let d1 = v1 * diagonal
+      let d3 = v3 * diagonal
+      let t1 = d1 + rotate(d1)
+      let t2 = rotate(v2)
+      let t3 = rotate(d3) - d3
+      let o0 = u0 + v0, o4 = u0 - v0
+      let o1 = u1 + t1, o5 = u1 - t1
+      let o2 = u2 + t2, o6 = u2 - t2
+      let o3 = u3 + t3, o7 = u3 - t3
+      return (
+        ComplexGroup(
+          real: Lanes(o0.x, o1.x, o2.x, o3.x, o4.x, o5.x, o6.x, o7.x),
+          imaginary: Lanes(o0.y, o1.y, o2.y, o3.y, o4.y, o5.y, o6.y, o7.y)),
+        ComplexGroup(
+          real: Lanes(o0.z, o1.z, o2.z, o3.z, o4.z, o5.z, o6.z, o7.z),
+          imaginary: Lanes(o0.w, o1.w, o2.w, o3.w, o4.w, o5.w, o6.w, o7.w))
+      )
     }
   #endif
 
-  func chroma(_ samples: ArraySlice<Int16>) -> [Double] {
-    let start = samples.startIndex
-    #if canImport(Accelerate) && CHROMAPRINT_ACCELERATE
+  /// Analyzes complete frames and returns the number of samples to advance.
+  func analyze(_ samples: ArraySlice<Int16>, hop: Int, consume: ([Double]) -> Void) -> Int {
+    guard samples.count >= size else { return 0 }
+    let frameCount = (samples.count - size) / hop + 1
+    #if !canImport(Accelerate) || !CHROMAPRINT_ACCELERATE
+      if frameCount > 1 && hop < size {
+        let needed = (frameCount - 1) * hop + size
+        // Overlapping frames share converted samples. If all frame starts
+        // have the same alignment, only store non-overlapping quartets.
+        let packingStride = hop.isMultiple(of: 4) ? 4 : 1
+        let packed = Self.pack(samples.prefix(needed), stride: packingStride)
+        let frameStride = hop / packingStride
+        let quartetStride = 4 / packingStride
+        for frame in 0..<frameCount {
+          consume(chroma(.packed(packed, start: frame * frameStride, quartetStride: quartetStride)))
+        }
+        return frameCount * hop
+      }
+    #endif
+    for frame in 0..<frameCount {
+      let start = samples.startIndex + frame * hop
+      consume(chroma(samples[start..<(start + size)]))
+    }
+    return frameCount * hop
+  }
+
+  #if canImport(Accelerate) && CHROMAPRINT_ACCELERATE
+    func chroma(_ samples: ArraySlice<Int16>) -> [Double] {
+      let start = samples.startIndex
       for i in real.indices {
         real[i] = Float(samples[start + 2 * i]) * window[2 * i]
         imaginary[i] = Float(samples[start + 2 * i + 1]) * window[2 * i + 1]
@@ -181,32 +211,76 @@ final class Spectrum {
           vDSP_fft_zrip(setup, &split, 1, exponent, FFTDirection(FFT_FORWARD))
         }
       }
-    #else
+      var bands = Array(repeating: 0.0, count: 12)
+      for i in bins {
+        bands[pitch[i - bins.lowerBound]] += Double(real[i] * real[i] + imaginary[i] * imaginary[i])
+      }
+      return bands
+    }
+  #else
+    @inline(__always)
+    private static func readFour(_ samples: ArraySlice<Int16>, at i: Int) -> SIMD4<Float> {
+      SIMD4(
+        Float(samples[i]), Float(samples[i &+ 1]), Float(samples[i &+ 2]), Float(samples[i &+ 3]))
+    }
+
+    private static func pack(_ samples: ArraySlice<Int16>, stride: Int) -> [SIMD4<Float>] {
+      let start = samples.startIndex
+      if stride == 4 {
+        return (0..<(samples.count / 4)).map { i in
+          readFour(samples, at: start &+ 4 &* i)
+        }
+      }
+      // An unaligned hop can start at any of the four lanes.
+      var a = Float(samples[start])
+      var b = Float(samples[start + 1])
+      var c = Float(samples[start + 2])
+      return samples.dropFirst(3).map { sample in
+        let d = Float(sample)
+        defer { (a, b, c) = (b, c, d) }
+        return SIMD4(a, b, c, d)
+      }
+    }
+
+    func chroma(_ samples: ArraySlice<Int16>) -> [Double] {
+      chroma(.pcm(samples))
+    }
+
+    @inline(__always)
+    private func loadGroups(
+      _ groups: inout [ComplexGroup], quartetStride: Int, read: (Int) -> SIMD4<Float>
+    ) {
+      // Each four-lane load supplies two adjacent complex inputs. Compute both
+      // eight-point transforms together before writing the bit-reversed groups.
+      let spacing = quartetStride * (groups.count / 2)
+      for inputGroup in 0..<(groups.count / 2) {
+        let base = inputGroup &* quartetStride
+        let w = 8 * inputGroup
+        let (first, second) = Self.transformEightPairs(
+          read(base) * windowGroups[w],
+          read(base &+ 4 * spacing) * windowGroups[w + 1],
+          read(base &+ 2 * spacing) * windowGroups[w + 2],
+          read(base &+ 6 * spacing) * windowGroups[w + 3],
+          read(base &+ spacing) * windowGroups[w + 4],
+          read(base &+ 5 * spacing) * windowGroups[w + 5],
+          read(base &+ 3 * spacing) * windowGroups[w + 6],
+          read(base &+ 7 * spacing) * windowGroups[w + 7])
+        groups[reversedGroups[2 * inputGroup]] = first
+        groups[reversedGroups[2 * inputGroup + 1]] = second
+      }
+    }
+
+    private func chroma(_ input: Input) -> [Double] {
       // Move the scratch storage into the hot loop with unique ownership.
       var groups = [ComplexGroup]()
       swap(&groups, &self.groups)
       defer { swap(&groups, &self.groups) }
       groups.reserveCapacity(groups.count)
-      // Treat consecutive real samples as the real and imaginary parts of a
-      // half-size complex FFT, then recover only the bins used for chroma.
-      let spacing = 2 * groups.count
-      for group in groups.indices {
-        let a = start + reversedOffsets[group]
-        let b = a + 4 * spacing
-        let c = a + 2 * spacing
-        let d = a + 6 * spacing
-        let e = a + spacing
-        let f = a + 5 * spacing
-        let g = a + 3 * spacing
-        let h = a + 7 * spacing
-        let weight = windowGroups[group]
-        let even = SIMD8(
-          samples[a], samples[b], samples[c], samples[d],
-          samples[e], samples[f], samples[g], samples[h])
-        let odd = SIMD8(
-          samples[a + 1], samples[b + 1], samples[c + 1], samples[d + 1],
-          samples[e + 1], samples[f + 1], samples[g + 1], samples[h + 1])
-        groups[group] = Self.transformEight(Lanes(even) * weight.real, Lanes(odd) * weight.imaginary)
+      switch input {
+      case .pcm(let samples):
+        loadGroups(&groups, quartetStride: 4) { Self.readFour(samples, at: samples.startIndex &+ $0) }
+      case .packed(let samples, let start, let quartetStride):
+        loadGroups(&groups, quartetStride: quartetStride) { samples[start &+ $0] }
       }
       // Fuse consecutive radix-2 stages so their intermediate groups stay in registers.
       var span = 1
@@ -243,13 +317,7 @@ final class Spectrum {
           groups[k + span] = left - right
         }
       }
-    #endif
-    var bands = Array(repeating: 0.0, count: 12)
-    #if canImport(Accelerate) && CHROMAPRINT_ACCELERATE
-      for i in bins {
-        bands[pitch[i - bins.lowerBound]] += Double(real[i] * real[i] + imaginary[i] * imaginary[i])
-      }
-    #else
+      var bands = Array(repeating: 0.0, count: 12)
       let firstGroup = bins.lowerBound / 8
       let lastGroup = (bins.upperBound - 1) / 8
       let groupMask = groups.count - 1
@@ -290,7 +358,7 @@ final class Spectrum {
           }
         }
       }
-    #endif
-    return bands
-  }
+      return bands
+    }
+  #endif
 }

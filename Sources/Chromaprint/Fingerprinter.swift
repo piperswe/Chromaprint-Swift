@@ -188,11 +188,8 @@ public final class Fingerprinter {
       if levelSum / levelCount > silenceThreshold { skippingSilence = false } else { first += 1 }
     }
     samples.append(contentsOf: block[first...])
-    let size = algorithm.frameSize
-    var offset = 0
-    while offset + size <= samples.count {
-      process(spectrum.chroma(samples[offset..<offset + size]))
-      offset += algorithm.itemDuration
+    let offset = spectrum.analyze(samples[...], hop: algorithm.itemDuration) {
+      process($0)
     }
     samples.removeFirst(offset)
   }
